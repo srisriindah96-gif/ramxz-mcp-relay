@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAMXZ AI × rustudio MCP Connector</title>
+  <style>
+    :root {
+      --bg: #050814;
+      --card: #0b1124;
+      --card-2: #101936;
+      --border: #1e2d5a;
+      --accent: #00b7ff;
+      --accent-hover: #33c5ff;
+      --text: #e6f0ff;
+      --muted: #8ea4d2;
+      --ok: #22c55e;
+      --err: #ff4d6a;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: radial-gradient(circle at top, #0d1b3d 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+    }
+    header span {
+      color: var(--accent);
+    }
+    .badge {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge.ok { border-color: var(--ok); color: var(--ok); }
+    .badge.err { border-color: var(--err); color: var(--err); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #060a18;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 183, 255, 0.2);
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #03101d;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .tools-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .tool-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .tool-item:hover { border-color: var(--accent); }
+    .tool-item strong { color: var(--accent); display: block; }
+    pre {
+      margin: 0;
+      padding: 10px;
+      border-radius: 10px;
+      background: #040712;
+      border: 1px solid var(--border);
+      color: #b7d5ff;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      max-height: 240px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1><span>RAMXZ AI</span> × rustudio MCP</h1>
+        <small style="color: var(--muted);">Standalone Mobile Connector</small>
+      </div>
+      <div id="statusBadge" class="badge">Belum Terhubung</div>
+    </header>
+
+    <div class="card">
+      <div>
+        <label for="mcpUrl">Permanent MCP URL dari rustudio</label>
+        <input id="mcpUrl" type="url" placeholder="https://rustudio-mcp.vercel.app/api/mcp/rs_..." />
+      </div>
+      <div>
+        <label for="geminiKey">Gemini API Key (Opsional, untuk perintah AI otomatis)</label>
+        <input id="geminiKey" type="password" placeholder="AIzaSy... (disimpan lokal di HP kamu)" />
+      </div>
+      <div class="row">
+        <button id="btnConnect">Hubungkan &amp; Cek Tools</button>
+        <button id="btnSave" class="secondary">Simpan Pengaturan</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Perintah Cepat ke rustudio (Pilih tool dari daftar di bawah)</label>
+      <div id="toolsList" class="tools-list">
+        <small style="color: var(--muted);">Klik "Hubungkan &amp; Cek Tools" untuk memuat daftar alat dari rustudio.</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <label for="toolName">Nama Tool MCP</label>
+        <input id="toolName" type="text" placeholder="Contoh: get_workspace atau create_part" />
+      </div>
+      <div>
+        <label for="toolArgs">Parameter JSON</label>
+        <textarea id="toolArgs" rows="3">{}</textarea>
+      </div>
+      <button id="btnCall">Jalankan Tool di rustudio</button>
+    </div>
+
+    <div class="card">
+      <label>Log / Respons Server</label>
+      <pre id="output">Menunggu koneksi...</pre>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      mcpUrl: document.getElementById('mcpUrl'),
+      geminiKey: document.getElementById('geminiKey'),
+      statusBadge: document.getElementById('statusBadge'),
+      toolsList: document.getElementById('toolsList'),
+      toolName: document.getElementById('toolName'),
+      toolArgs: document.getElementById('toolArgs'),
+      output: document.getElementById('output'),
+      btnConnect: document.getElementById('btnConnect'),
+      btnSave: document.getElementById('btnSave'),
+      btnCall: document.getElementById('btnCall'),
+    };
+
+    // Muat data tersimpan dari localStorage
+    els.mcpUrl.value = localStorage.getItem('ramxz_rustudio_mcp_url') || '';
+    els.geminiKey.value = localStorage.getItem('ramxz_gemini_key') || '';
+
+    function setStatus(text, type = '') {
+      els.statusBadge.textContent = text;
+      els.statusBadge.className = 'badge ' + type;
+    }
+
+    function log(data) {
+      els.output.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    }
+
+    function saveSettings() {
+      localStorage.setItem('ramxz_rustudio_mcp_url', els.mcpUrl.value.trim());
+      localStorage.setItem('ramxz_gemini_key', els.geminiKey.value.trim());
+      log('Pengaturan tersimpan di browser HP ini.');
+    }
+
+    async function callMCP(method, params = {}) {
+      const url = els.mcpUrl.value.trim();
+      if (!url) throw new Error('Masukkan Permanent MCP URL dari rustudio terlebih dahulu.');
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json, text/event-stream'
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: Date.now(),
+          method,
+          params
+        })
+      });
+
+      const rawText = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText}`);
+
+      // Mendukung respons JSON langsung maupun format SSE (data: {...})
+      const trimmed = rawText.trim();
+      if (trimmed.startsWith('data:')) {
+        const line = trimmed.split('\n').find(l => l.startsWith('data:'));
+        return JSON.parse(line.replace(/^data:\s*/, ''));
+      }
+      return JSON.parse(trimmed);
+    }
+
+    els.btnSave.addEventListener('click', saveSettings);
+
+    els.btnConnect.addEventListener('click', async () => {
+      saveSettings();
+      setStatus('Menghubungkan...', '');
+      els.btnConnect.disabled = true;
+      try {
+        const data = await callMCP('tools/list', {});
+        log(data);
+        const tools = data?.result?.tools || [];
+        if (tools.length === 0) {
+          els.toolsList.innerHTML = '<small style="color: var(--muted);">Terhubung, tetapi daftar tool kosong.</small>';
+        } else {
+          els.toolsList.innerHTML = tools.map(t => `
+            <div class="tool-item" data-name="${t.name}">
+              <strong>${t.name}</strong>
+              <span style="color: var(--muted);">${t.description || 'Tidak ada deskripsi.'}</span>
+            </div>
+          `).join('');
+          document.querySelectorAll('.tool-item').forEach(item => {
+            item.addEventListener('click', () => {
+              els.toolName.value = item.dataset.name;
+              els.toolArgs.value = '{}';
+            });
+          });
+        }
+        setStatus(`Terhubung (${tools.length} tool)`, 'ok');
+      } catch (err) {
+        setStatus('Gagal Terhubung', 'err');
+        log(`Error: ${err.message}\n\nPastikan MCP Studio Bridge di rustudio sedang ONLINE dan URL lengkap.`);
+      } finally {
+        els.btnConnect.disabled = false;
+      }
+    });
+
+    els.btnCall.addEventListener('click', async () => {
+      const name = els.toolName.value.trim();
+      if (!name) return log('Pilih atau ketik nama tool MCP terlebih dahulu.');
+      let args = {};
+      try {
+        args = JSON.parse(els.toolArgs.value || '{}');
+      } catch {
+        return log('Format Parameter JSON tidak valid.');
+      }
+
+      els.btnCall.disabled = true;
+      try {
+        const data = await callMCP('tools/call', { name, arguments: args });
+        log(data);
+      } catch (err) {
+        log(`Error eksekusi: ${err.message}`);
+      } finally {
+        els.btnCall.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
